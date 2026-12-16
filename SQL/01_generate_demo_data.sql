@@ -94,6 +94,18 @@ SELECT g, g,
        (ARRAY['Cash','Card','Insurance','Transfer'])[(g % 4)::int + 1]
 FROM generate_series(1, 1000000) AS g;
 
+
+-- Synchronize identity sequences after inserting explicit IDs.
+SELECT setval(pg_get_serial_sequence('public.patients','id'), (SELECT max(id) FROM public.patients));
+SELECT setval(pg_get_serial_sequence('public.doctors','id'), (SELECT max(id) FROM public.doctors));
+SELECT setval(pg_get_serial_sequence('public.rooms','id'), (SELECT max(id) FROM public.rooms));
+SELECT setval(pg_get_serial_sequence('public.appointments','id'), (SELECT max(id) FROM public.appointments));
+SELECT setval(pg_get_serial_sequence('public.diagnoses','id'), (SELECT max(id) FROM public.diagnoses));
+SELECT setval(pg_get_serial_sequence('public.prescriptions','id'), (SELECT max(id) FROM public.prescriptions));
+SELECT setval(pg_get_serial_sequence('public.lab_results','id'), (SELECT max(id) FROM public.lab_results));
+SELECT setval(pg_get_serial_sequence('public.admissions','id'), (SELECT max(id) FROM public.admissions));
+SELECT setval(pg_get_serial_sequence('public.billing','id'), (SELECT max(id) FROM public.billing));
+
 -- Refresh planner statistics before evaluating plans.
 ANALYZE public.patients;
 ANALYZE public.doctors;
