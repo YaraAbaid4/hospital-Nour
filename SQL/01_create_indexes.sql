@@ -48,8 +48,11 @@ CREATE INDEX IF NOT EXISTS idx_appointments_active_doctor_time
 
 -- The brief says unpaid bills are a small fraction. NULL paid_at represents
 -- unpaid bills according to the supplied table definition and business case.
+-- INCLUDE columns support the unpaid-bills report and can enable an
+-- index-only scan when visibility-map conditions permit.
 CREATE INDEX IF NOT EXISTS idx_billing_unpaid_appointment
-    ON public.billing (appointment_id)
+    ON public.billing (paid_at)
+    INCLUDE (id, appointment_id, amount, discount)
     WHERE paid_at IS NULL;
 
 COMMIT;
