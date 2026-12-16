@@ -161,9 +161,14 @@ SELECT
     ) AS composite_indexes,
     COUNT(*) FILTER (
         WHERE indexdef NOT ILIKE '% WHERE %'
-          AND indexdef NOT ILIKE '%(% ,%'
-          AND indexdef NOT ILIKE '% INCLUDE %'
-          AND indexdef NOT ILIKE '% UNIQUE %'
+          AND regexp_count(
+              split_part(
+                  split_part(indexdef, ' INCLUDE ', 1),
+                  ' WHERE ',
+                  1
+              ),
+              ','
+          ) = 0
     ) AS regular_indexes
 FROM pg_indexes
 WHERE schemaname = 'public'
