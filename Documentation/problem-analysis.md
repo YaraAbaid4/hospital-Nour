@@ -70,9 +70,9 @@ The report requires at least ten issues and a minimum mix of five regular, three
 
 ## 10. Finance — unpaid bills
 
-- **Problem:** The monthly report needs only unpaid bills, which the report says are a small fraction of billing records. A partial index with `paid_at IS NULL` avoids indexing already-paid rows for this access path.
+- **Problem:** The monthly report needs only unpaid bills, which the report says are a small fraction of billing records. A partial index with `paid_at IS NULL` avoids indexing already-paid rows; included report columns can support an index-only scan when visibility-map conditions permit.
 - **Supporting quote:** “The ones we care about — the unpaid ones — are a small fraction.”
-- **Index:** `idx_billing_unpaid_appointment` — partial, `billing(appointment_id) WHERE paid_at IS NULL`.
+- **Index:** `idx_billing_unpaid_appointment` — partial, `billing(paid_at) INCLUDE (id, appointment_id, amount, discount) WHERE paid_at IS NULL`.
 - **Test:** `WHERE paid_at IS NULL` (test 10).
 
 ## Index-count compliance
