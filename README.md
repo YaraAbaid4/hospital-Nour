@@ -1,37 +1,38 @@
 # AlNour General Hospital — Database Optimization
 
-PostgreSQL indexing project for the Advanced Database course.
-
-## Project scope
-
-This repository addresses the performance issues documented in the April 2024 AlNour General Hospital System Performance Report. The required deliverables are:
-- At least 10 performance problems, each with a description, supporting report quote, index definition, and test query.
-- At least 5 regular, 3 composite, and 2 partial indexes.
-- Before/after query-plan inspection using `EXPLAIN (ANALYZE, BUFFERS)`.
+A reproducible PostgreSQL indexing project based on the Advanced Database course brief and the April 2024 AlNour Hospital System Performance Report.
 
 ## Repository structure
 
-- `SQL/00_inspect_database.sql` — inspect the supplied schema, row counts, status values, and existing indexes before making changes.
-- `SQL/01_create_indexes.sql` — create the proposed indexes in a transaction.
-- `SQL/02_test_indexes.sql` — run representative test queries and inspect execution plans.
-- `Documentation/problem-analysis.md` — map report evidence to the proposed indexes and explain assumptions.
+- `SQL/00_create_schema.sql` — creates the nine-table schema in a fresh demo database. **Drops/recreates these tables; never run on data you need.**
+- `SQL/01_generate_demo_data.sql` — generates a synthetic workload (not real patient data).
+- `SQL/00_inspect_database.sql` — inspects schema, row counts, status values, date coverage, existing indexes, and foreign keys.
+- `SQL/01_create_indexes.sql` — creates the proposed index set.
+- `SQL/02_test_indexes.sql` — runs representative `EXPLAIN (ANALYZE, BUFFERS)` queries.
+- `Documentation/problem-analysis.md` — maps ten reported problems to evidence, indexes, and test queries.
+- `Documentation/execution-log.md` — evidence checklist for real execution.
+- `Documentation/limitations-and-assumptions.md` — synthetic data and safety notes.
 
-## Important execution order
+## Run from a fresh PostgreSQL database
 
-1. Connect to the PostgreSQL database containing the nine AlNour tables.
-2. Run `SQL/00_inspect_database.sql` and save its output.
-3. Check the actual values in `appointments.status`. The report describes upcoming appointments as “active”, but does not provide the literal stored status value. The proposed partial appointment index therefore uses a clearly marked assumption that must be verified before execution.
-4. Review the fixed date boundary for the laboratory partial index. The report is dated April 2024 and says users consult the latest year; the script uses 2023-04-01 as the report-period boundary. A rolling “last 12 months” partial index cannot use `CURRENT_DATE` in its predicate because index predicates must be immutable. Rebuild/update the fixed boundary as part of a scheduled maintenance process if this is a live system.
-5. Run `SQL/01_create_indexes.sql`, then `ANALYZE` and `SQL/02_test_indexes.sql`.
+Create a separate empty database, for example `alnoor_demo`, then connect to it.
 
-## Notes on query plans
+1. Run `SQL/00_create_schema.sql`.
+2. Run `SQL/01_generate_demo_data.sql`. This creates approximately 500k patients, 20k doctors, 1k rooms, 1m appointments, 1m diagnoses, 800k prescriptions, 1.5m lab results, 100k admissions, and 1m billing rows. It may take several minutes and requires disk space.
+3. Run `SQL/00_inspect_database.sql`.
+4. Verify `appointments.status` includes `active` (the synthetic generator creates it).
+5. Run `SQL/01_create_indexes.sql`.
+6. Run `SQL/02_test_indexes.sql`.
+7. Record actual plans and timings in `Documentation/execution-log.md`; capture screenshots for submission.
 
-PostgreSQL may correctly choose a sequential scan when a table is small or a query returns a large proportion of its rows. Do not interpret a sequential scan by itself as proof that an index is defective. The test script temporarily disables sequential scans only as a diagnostic to confirm index eligibility, then restores the planner setting. Compare normal planner behavior separately.
+## Required index mix
 
-## Schema
+The proposed set contains 5 regular indexes, 3 composite indexes, and 2 partial indexes. See the problem analysis for the rationale and supporting quotations.
 
-The scripts expect the nine tables and columns listed in the project brief: `patients`, `doctors`, `rooms`, `appointments`, `diagnoses`, `prescriptions`, `lab_results`, `admissions`, and `billing`.
+## Important
 
-## Status
+The assignment brief provides a schema and a performance report, not an actual hospital database dump. The included data generator creates **synthetic demonstration data only**. Do not represent it as real patient data.
 
-Initial implementation and documentation. Actual execution-plan results must be captured from the course database; this repository does not claim that indexes have already been tested against the user's database.
+The appointment partial index assumes the literal status `active`; verify this on the target database. The laboratory “latest year” archive requirement needs a fixed archive cutoff and maintenance policy; a rolling predicate using `CURRENT_DATE` is not appropriate for a PostgreSQL partial index.
+
+PostgreSQL may choose a sequential scan when it is cheaper. Do not claim that every query must show an Index Scan or report performance gains until actual before/after measurements are captured on the same database.
